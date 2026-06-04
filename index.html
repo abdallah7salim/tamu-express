@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusRent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="#home" aria-label="CampusRent home">
+      <span class="brand-mark">CR</span>
+      <span>
+        <strong>CampusRent</strong>
+        <small>Student housing marketplace</small>
+      </span>
+    </a>
+
+    <nav class="tabs" aria-label="Primary navigation">
+      <a href="#home" data-route="home" class="active">Listings</a>
+      <a href="#landlord" data-route="landlord">Landlord</a>
+      <a href="#bookings" data-route="bookings">Bookings</a>
+    </nav>
+
+    <div class="account">
+      <span id="accountLabel">Guest</span>
+      <button id="logoutButton" class="icon-button hidden" type="button" title="Logout" aria-label="Logout">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="setupNotice" class="setup-notice hidden">
+      <strong>Connect Supabase to activate the app.</strong>
+      <span>Add Vercel env vars or create <code>assets/js/config.local.js</code> locally. See README.</span>
+    </section>
+
+    <section id="homeView" class="view active-view">
+      <div class="toolbar">
+        <div>
+          <h1>Find campus housing</h1>
+          <p>Browse available rentals, compare prices, and send a booking request.</p>
+        </div>
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="Search by title, campus, or location">
+          <select id="priceFilter" aria-label="Filter by rent">
+            <option value="">Any rent</option>
+            <option value="10000">Under KSh 10,000</option>
+            <option value="20000">Under KSh 20,000</option>
+            <option value="30000">Under KSh 30,000</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <section>
+          <div id="propertyGrid" class="property-grid" aria-live="polite"></div>
+          <p id="emptyListings" class="empty hidden">No listings match your search yet.</p>
+        </section>
+        <aside class="map-panel">
+          <div id="map"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="landlordView" class="view">
+      <div class="split-layout">
+        <aside class="auth-panel">
+          <h2>Landlord access</h2>
+          <p>Register or sign in to add and manage your rental units.</p>
+          <label>Email<input id="authEmail" type="email" autocomplete="email"></label>
+          <label>Password<input id="authPassword" type="password" autocomplete="current-password"></label>
+          <label>Full name<input id="authName" type="text" autocomplete="name"></label>
+          <div class="button-row">
+            <button id="loginButton" class="primary-button" type="button">Sign in</button>
+            <button id="registerButton" class="secondary-button" type="button">Register</button>
+          </div>
+        </aside>
+
+        <section class="work-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Property workspace</h2>
+              <p>Add rooms, hostels, bedsitters, apartments, or houses near campus.</p>
+            </div>
+            <button id="clearFormButton" class="secondary-button" type="button">Clear</button>
+          </div>
+
+          <form id="propertyForm" class="property-form">
+            <input type="hidden" id="propertyId">
+            <label>Title<input id="titleInput" required placeholder="Two bedroom near main campus"></label>
+            <div class="form-row">
+              <label>Rent per month<input id="rentInput" required type="number" min="0" step="100" placeholder="15000"></label>
+              <label>Deposit<input id="depositInput" type="number" min="0" step="100" placeholder="15000"></label>
+            </div>
+            <div class="form-row">
+              <label>Campus<input id="campusInput" placeholder="University of Nairobi"></label>
+              <label>Location<input id="locationInput" required placeholder="Kilimani, Nairobi"></label>
+            </div>
+            <label>Description<textarea id="descriptionInput" rows="4" placeholder="Describe rooms, utilities, distance to campus, and rules."></textarea></label>
+            <div class="form-row">
+              <label>Latitude<input id="latInput" type="number" step="any" placeholder="-1.286389"></label>
+              <label>Longitude<input id="lngInput" type="number" step="any" placeholder="36.817223"></label>
+            </div>
+            <label>Photos<input id="photoInput" type="file" accept="image/*" multiple></label>
+            <div id="photoPreview" class="photo-preview"></div>
+            <button id="savePropertyButton" class="primary-button" type="submit">Save property</button>
+          </form>
+
+          <div class="owned-block">
+            <h3>Your properties</h3>
+            <div id="ownerProperties" class="owner-list"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="bookingsView" class="view">
+      <div class="toolbar">
+        <div>
+          <h1>Booking requests</h1>
+          <p>Use the email you booked with to view your requests, or sign in as a landlord to see requests for your properties.</p>
+        </div>
+        <div class="filters">
+          <input id="bookingEmailInput" type="email" placeholder="Tenant email">
+          <button id="loadBookingsButton" class="primary-button" type="button">Load</button>
+        </div>
+      </div>
+      <div id="bookingList" class="booking-list"></div>
+    </section>
+  </main>
+
+  <dialog id="bookingDialog">
+    <form id="bookingForm" method="dialog">
+      <h2>Request booking</h2>
+      <input type="hidden" id="bookingPropertyId">
+      <label>Name<input id="tenantNameInput" required></label>
+      <label>Email<input id="tenantEmailInput" type="email" required></label>
+      <label>Phone<input id="tenantPhoneInput" required></label>
+      <label>Message<textarea id="bookingMessageInput" rows="3" placeholder="When would you like to view the property?"></textarea></label>
+      <div class="button-row">
+        <button class="secondary-button" value="cancel" type="button" id="cancelBookingButton">Cancel</button>
+        <button class="primary-button" value="default" type="submit">Send request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/js/app.js" type="module"></script>
+</body>
+</html>

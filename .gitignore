@@ -1,0 +1,4 @@
+assets/js/config.local.js
+node_modules/
+.vercel/
+*.log
